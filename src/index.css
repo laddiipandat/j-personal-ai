@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-navy-950: #060a1c;
+  --color-navy-900: #0b1230;
+  --color-navy-800: #131b42;
+  --color-navy-700: #1f2a5c;
+  --color-navy-600: #2e3b78;
+  --color-lavender-200: #e4dcfd;
+  --color-lavender-300: #cfc3fb;
+  --color-lavender-400: #b9a7f5;
+  --color-lavender-500: #9d86ee;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  --animate-fade-up: fade-up 0.35s ease-out both;
+  --animate-pulse-ring: pulse-ring 1.4s ease-out infinite;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes pulse-ring {
+    0% {
+      box-shadow: 0 0 0 0 rgb(185 167 245 / 0.55);
+    }
+    100% {
+      box-shadow: 0 0 0 14px rgb(185 167 245 / 0);
+    }
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-navy-950 font-sans text-white antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
