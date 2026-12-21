@@ -55,18 +55,18 @@ export function HomeView({ displayName, onView, onAsk, refreshKey, approvalsKey,
       <div className="grid gap-3 sm:grid-cols-3">
         <button
           onClick={() => onAsk('Mera aaj ka daily briefing do: aaj ke reminders, tasks aur calendar events dekh kar ek chhota sa plan batao.')}
-          className="rounded-2xl bg-gradient-to-br from-lavender-300 to-lavender-500 p-4 text-left text-navy-950 transition hover:brightness-105"
+          className="j-grad glow rounded-3xl p-5 text-left transition hover:-translate-y-0.5"
         >
           <Icon name="home" />
           <p className="mt-3 font-semibold">Daily briefing</p>
           <p className="text-sm opacity-80">J aaj ka plan batayegi</p>
         </button>
-        <button onClick={() => onView('chat')} className="rounded-2xl bg-navy-900 p-4 text-left transition hover:bg-navy-800">
+        <button onClick={() => onView('chat')} className="glass soft-shadow rounded-3xl border border-white/10 p-5 text-left transition hover:-translate-y-0.5 hover:border-lavender-400/50">
           <Icon name="chat" className="h-5 w-5 text-lavender-300" />
           <p className="mt-3 font-semibold">Chat with J</p>
           <p className="text-sm text-lavender-200/60">Likh kar baat karo</p>
         </button>
-        <button onClick={() => onView('voice')} className="rounded-2xl bg-navy-900 p-4 text-left transition hover:bg-navy-800">
+        <button onClick={() => onView('voice')} className="glass soft-shadow rounded-3xl border border-white/10 p-5 text-left transition hover:-translate-y-0.5 hover:border-lavender-400/50">
           <Icon name="voice" className="h-5 w-5 text-lavender-300" />
           <p className="mt-3 font-semibold">Talk to J</p>
           <p className="text-sm text-lavender-200/60">Bol kar baat karo</p>

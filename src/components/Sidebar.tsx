@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Conversation } from '../lib/types';
 import { Icon, type IconName } from './Icon';
 import { JMark } from './JMark';
+import { ThemeToggle } from './ThemeToggle';
 
 export type View =
   | 'home'
@@ -60,19 +61,20 @@ export function Sidebar({ view, onView, conversations, activeId, onSelect, onNew
   }, [conversations, query]);
 
   return (
-    <div className="safe-top flex h-full flex-col bg-navy-900">
+    <div className="glass safe-top flex h-full flex-col">
       <div className="flex items-center gap-3 px-5 py-5">
-        <JMark size={34} />
-        <div>
-          <p className="font-semibold leading-tight">J</p>
+        <JMark size={38} />
+        <div className="min-w-0 flex-1">
+          <p className="j-grad-text text-lg font-extrabold leading-tight">J</p>
           <p className="text-xs text-lavender-200/60">Personal AI companion</p>
         </div>
+        <ThemeToggle />
       </div>
 
       <div className="px-3">
         <button
           onClick={onNewChat}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-lavender-400 px-4 py-2.5 text-sm font-semibold text-navy-950 transition hover:bg-lavender-300"
+          className="j-grad glow flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition active:scale-[0.98]"
         >
           <Icon name="plus" className="h-4 w-4" /> New chat
         </button>
@@ -83,14 +85,16 @@ export function Sidebar({ view, onView, conversations, activeId, onSelect, onNew
           <button
             key={item.id}
             onClick={() => onView(item.id)}
-            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition ${
-              view === item.id ? 'bg-navy-700 text-white' : 'text-lavender-200/70 hover:bg-navy-800 hover:text-white'
+            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition ${
+              view === item.id
+                ? 'bg-lavender-400/15 font-semibold text-white shadow-[inset_3px_0_0_var(--color-lavender-400)]'
+                : 'text-lavender-200/70 hover:translate-x-0.5 hover:bg-navy-800/70 hover:text-white'
             }`}
           >
-            <Icon name={item.icon} className="h-[18px] w-[18px] shrink-0" />
+            <Icon name={item.icon} className={`h-[18px] w-[18px] shrink-0 ${view === item.id ? 'text-lavender-400' : ''}`} />
             <span className="flex-1">{VIEW_LABELS[item.id]}</span>
             {item.id === 'integrations' && pendingCount > 0 && (
-              <span className="rounded-full bg-lavender-400 px-1.5 text-xs font-semibold text-navy-950">{pendingCount}</span>
+              <span className="j-grad rounded-full px-1.5 text-xs font-semibold">{pendingCount}</span>
             )}
           </button>
         ))}
@@ -102,7 +106,7 @@ export function Sidebar({ view, onView, conversations, activeId, onSelect, onNew
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Filter by title"
-          className="w-full rounded-lg border border-white/5 bg-navy-950/50 px-3 py-2 text-sm outline-none placeholder:text-lavender-200/30 focus:border-lavender-400/60"
+          className="w-full rounded-xl border border-white/10 bg-navy-950/50 px-3 py-2 text-sm outline-none placeholder:text-lavender-200/30 focus:border-lavender-400/60"
         />
       </div>
       <ul className="mt-2 min-h-24 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
@@ -113,7 +117,7 @@ export function Sidebar({ view, onView, conversations, activeId, onSelect, onNew
           <li key={c.id} className="group flex items-center">
             <button
               onClick={() => onSelect(c.id)}
-              className={`min-w-0 flex-1 truncate rounded-lg px-3 py-2 text-left text-sm transition ${
+              className={`min-w-0 flex-1 truncate rounded-xl px-3 py-2 text-left text-sm transition ${
                 c.id === activeId && view === 'chat'
                   ? 'bg-navy-800 text-white'
                   : 'text-lavender-200/70 hover:bg-navy-800/70 hover:text-white'

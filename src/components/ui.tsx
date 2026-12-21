@@ -6,7 +6,7 @@ export function Page({ title, subtitle, actions, children }: { title: string; su
       <div className="mx-auto w-full max-w-4xl animate-fade-up px-4 py-6 md:px-8 md:py-8">
         <div className="mb-6 flex flex-wrap items-end gap-3">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+            <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
             {subtitle && <p className="mt-1 text-sm text-lavender-200/60">{subtitle}</p>}
           </div>
           {actions}
@@ -19,7 +19,7 @@ export function Page({ title, subtitle, actions, children }: { title: string; su
 
 export function Card({ title, children, className = '' }: { title?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border border-white/5 bg-navy-900 p-4 md:p-5 ${className}`}>
+    <section className={`glass soft-shadow rounded-3xl border border-white/10 p-4 md:p-5 ${className}`}>
       {title && <h2 className="mb-3 text-sm font-semibold text-lavender-200">{title}</h2>}
       {children}
     </section>
@@ -29,7 +29,7 @@ export function Card({ title, children, className = '' }: { title?: string; chil
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-lavender-400 text-navy-950 hover:bg-lavender-300 font-semibold',
+  primary: 'j-grad glow font-semibold',
   secondary: 'bg-navy-800 text-lavender-200 hover:bg-navy-700',
   ghost: 'text-lavender-200/70 hover:bg-navy-800 hover:text-white',
   danger: 'border border-red-400/30 text-red-300 hover:bg-red-500/10',
@@ -63,7 +63,7 @@ export function Loading() {
 }
 
 export const inputClass =
-  'w-full rounded-xl border border-white/10 bg-navy-950/60 px-3.5 py-2.5 text-base outline-none transition placeholder:text-lavender-200/30 focus:border-lavender-400/60 md:text-sm';
+  'w-full rounded-xl border border-white/10 bg-navy-950/60 px-3.5 py-2.5 focus:ring-4 focus:ring-lavender-400/15 text-base outline-none transition placeholder:text-lavender-200/30 focus:border-lavender-400/60 md:text-sm';
 
 export function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
   return (

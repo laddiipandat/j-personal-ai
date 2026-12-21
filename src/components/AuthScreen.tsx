@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { JMark } from './JMark';
+import { ThemeToggle } from './ThemeToggle';
 
 export function AuthScreen() {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
@@ -32,18 +33,21 @@ export function AuthScreen() {
   }
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-[radial-gradient(ellipse_at_top,var(--color-navy-700),var(--color-navy-950)_60%)] px-5 py-10">
+    <div className="relative flex min-h-full items-center justify-center px-5 py-10">
+      <ThemeToggle className="absolute right-5 top-5" />
       <div className="w-full max-w-sm animate-fade-up">
         <div className="mb-8 flex flex-col items-center text-center">
-          <JMark size={64} />
-          <h1 className="mt-5 text-3xl font-semibold tracking-tight">J</h1>
-          <p className="mt-2 text-sm text-lavender-200/70">Your personal AI companion</p>
+          <div className="relative animate-float">
+            <div className="absolute -inset-6 rounded-full bg-lavender-400/25 blur-2xl" aria-hidden />
+            <div className="relative">
+              <JMark size={76} />
+            </div>
+          </div>
+          <h1 className="j-grad-text mt-6 text-4xl font-extrabold tracking-tight">J</h1>
+          <p className="mt-2 text-sm text-lavender-200/70">Your personal AI companion ✨</p>
         </div>
 
-        <form
-          onSubmit={submit}
-          className="space-y-4 rounded-3xl border border-white/10 bg-navy-900/80 p-6 shadow-2xl backdrop-blur"
-        >
+        <form onSubmit={submit} className="glass soft-shadow space-y-4 rounded-[28px] border border-white/10 p-6">
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-lavender-200/80">Email</span>
             <input
@@ -74,7 +78,7 @@ export function AuthScreen() {
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-xl bg-lavender-400 py-3 font-semibold text-navy-950 transition hover:bg-lavender-300 disabled:opacity-60"
+            className="j-grad glow w-full rounded-2xl py-3 font-semibold transition active:scale-[0.98] disabled:opacity-60"
           >
             {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
           </button>

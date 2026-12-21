@@ -1,38 +1,78 @@
 @import 'tailwindcss';
 
+/* Dark theme is the default. Light theme (html.light, below) swaps these same
+   colour tokens, so every screen follows without changing component classes. */
 @theme {
-  --color-navy-950: #060a1c;
-  --color-navy-900: #0b1230;
-  --color-navy-800: #131b42;
-  --color-navy-700: #1f2a5c;
-  --color-navy-600: #2e3b78;
-  --color-lavender-200: #e4dcfd;
-  --color-lavender-300: #cfc3fb;
-  --color-lavender-400: #b9a7f5;
-  --color-lavender-500: #9d86ee;
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --color-navy-950: #070a1a;
+  --color-navy-900: #0d1230;
+  --color-navy-800: #161d45;
+  --color-navy-700: #232c63;
+  --color-navy-600: #323e80;
+  --color-lavender-200: #e6defd;
+  --color-lavender-300: #cfc1fc;
+  --color-lavender-400: #a98bff;
+  --color-lavender-500: #8b6cf6;
+  --color-blush-400: #f472b6;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
 
-  --animate-fade-up: fade-up 0.35s ease-out both;
+  --animate-fade-up: fade-up 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-pulse-ring: pulse-ring 1.4s ease-out infinite;
+  --animate-float: float 6s ease-in-out infinite;
 
   @keyframes fade-up {
     from {
       opacity: 0;
-      transform: translateY(6px);
+      transform: translateY(8px) scale(0.99);
     }
     to {
       opacity: 1;
-      transform: translateY(0);
+      transform: translateY(0) scale(1);
     }
   }
   @keyframes pulse-ring {
     0% {
-      box-shadow: 0 0 0 0 rgb(185 167 245 / 0.55);
+      box-shadow: 0 0 0 0 rgb(169 139 255 / 0.55);
     }
     100% {
-      box-shadow: 0 0 0 14px rgb(185 167 245 / 0);
+      box-shadow: 0 0 0 16px rgb(169 139 255 / 0);
     }
   }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+}
+
+/* ---------- Light theme ---------- */
+html.light {
+  color-scheme: light;
+  --color-navy-950: #f6f3ff; /* page */
+  --color-navy-900: #ffffff; /* cards, sidebar */
+  --color-navy-800: #f1ecff; /* bubbles, hover */
+  --color-navy-700: #e6defd; /* active */
+  --color-navy-600: #d6cafb;
+  --color-lavender-200: #463a73; /* secondary text */
+  --color-lavender-300: #6a4ee6;
+  --color-lavender-400: #7c5cf5; /* accent */
+  --color-lavender-500: #6643e8;
+  --color-blush-400: #ec4899;
+  --color-white: #1d1736; /* main text */
+  --color-red-300: #be123c;
+  --color-red-400: #e11d48;
+  --color-red-500: #f43f5e;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #059669;
+  --color-amber-300: #b45309;
+  --color-amber-400: #d97706;
+}
+
+html {
+  color-scheme: dark;
 }
 
 html,
@@ -44,6 +84,74 @@ body,
 body {
   @apply bg-navy-950 font-sans text-white antialiased;
   -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+/* Soft glowing colour blobs behind everything. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40rem 30rem at 85% -10%, rgb(139 108 246 / 0.22), transparent 70%),
+    radial-gradient(35rem 28rem at -10% 110%, rgb(244 114 182 / 0.14), transparent 70%),
+    radial-gradient(30rem 24rem at 50% 50%, rgb(56 189 248 / 0.05), transparent 70%);
+}
+html.light body::before {
+  background:
+    radial-gradient(40rem 30rem at 85% -10%, rgb(124 92 245 / 0.16), transparent 70%),
+    radial-gradient(35rem 28rem at -10% 110%, rgb(236 72 153 / 0.12), transparent 70%),
+    radial-gradient(30rem 24rem at 50% 50%, rgb(56 189 248 / 0.07), transparent 70%);
+}
+#root {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Signature purple-to-pink gradient (buttons, your chat bubbles). */
+.j-grad {
+  background-image: linear-gradient(135deg, var(--color-lavender-400), var(--color-lavender-500) 45%, var(--color-blush-400));
+  color: #fff;
+}
+.j-grad:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.j-grad-text {
+  background-image: linear-gradient(120deg, var(--color-lavender-300), var(--color-blush-400));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Frosted-glass surfaces. */
+.glass {
+  background-color: color-mix(in oklab, var(--color-navy-900) 72%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+.glow {
+  box-shadow:
+    0 10px 30px -12px rgb(124 92 245 / 0.45),
+    0 0 0 1px rgb(255 255 255 / 0.04) inset;
+}
+html.light .glow {
+  box-shadow: 0 10px 30px -14px rgb(124 92 245 / 0.35);
+}
+.soft-shadow {
+  box-shadow: 0 6px 24px -12px rgb(0 0 0 / 0.35);
+}
+html.light .soft-shadow {
+  box-shadow: 0 6px 24px -14px rgb(70 58 115 / 0.25);
+}
+
+/* Slim scrollbars. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-lavender-400) 35%, transparent) transparent;
 }
 
 .safe-bottom {

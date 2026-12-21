@@ -14,6 +14,7 @@ import { PlannerView } from './components/PlannerView';
 import { SearchView } from './components/SearchView';
 import { SettingsView } from './components/SettingsView';
 import { Sidebar, VIEW_LABELS, type View } from './components/Sidebar';
+import { ThemeToggle } from './components/ThemeToggle';
 import { VoiceView } from './components/VoiceView';
 import {
   DEFAULT_SETTINGS,
@@ -119,9 +120,9 @@ function Workspace({ session }: { session: Session }) {
 
   return (
     <div className="flex h-full">
-      {menuOpen && <button aria-label="Close menu" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-20 bg-black/50 md:hidden" />}
+      {menuOpen && <button aria-label="Close menu" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-20 bg-black/40 backdrop-blur-sm md:hidden" />}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-72 border-r border-white/5 transition-transform md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-30 w-72 border-r border-white/10 transition-transform duration-300 md:static md:translate-x-0 ${
           menuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -141,12 +142,13 @@ function Workspace({ session }: { session: Session }) {
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="safe-top flex items-center gap-3 border-b border-white/5 px-4 py-3 md:hidden">
-          <button onClick={() => setMenuOpen(true)} aria-label="Open menu" className="relative rounded-lg p-2 text-lavender-200 hover:bg-navy-800">
+        <header className="glass safe-top flex items-center gap-3 border-b border-white/10 px-4 py-3 md:hidden">
+          <button onClick={() => setMenuOpen(true)} aria-label="Open menu" className="relative rounded-xl p-2 text-lavender-200 hover:bg-navy-800">
             <Icon name="menu" />
-            {pendingCount > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-lavender-400" />}
+            {pendingCount > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-blush-400" />}
           </button>
-          <span className="font-semibold">{view === 'chat' ? 'J' : VIEW_LABELS[view]}</span>
+          <span className={`flex-1 font-bold ${view === 'chat' ? 'j-grad-text text-lg' : ''}`}>{view === 'chat' ? 'J' : VIEW_LABELS[view]}</span>
+          <ThemeToggle />
         </header>
 
         <DueReminders onChange={() => setDataKey((k) => k + 1)} />
