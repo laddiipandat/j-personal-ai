@@ -14,15 +14,17 @@ import {
   buildSystemPrompt,
   makeTitle,
   mergeMemories,
+  parsePersona,
   SUMMARY_PROMPT,
   trimHistory,
   validateMessage,
   type ChatTurn,
   type MemoryItem,
   type MemoryMode,
+  type Persona,
 } from '../_shared/prompt.ts';
 import { getUserClient, HttpError, json, serve } from '../_server/http.ts';
-import { buildTools, runTool } from './tools.ts';
+import { buildTools, runTool, webSearchAvailable } from './tools.ts';
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined;
 
@@ -41,9 +43,11 @@ serve(async (req) => {
   // ---- validate input
   let message: string;
   let conversationId: string | null = null;
+  let persona: Persona;
   try {
     const body = await req.json();
     message = validateMessage(body?.message);
+    persona = parsePersona(body?.persona);
     if (body?.conversationId != null) {
       if (typeof body.conversationId !== 'string' || !UUID_RE.test(body.conversationId)) throw new Error('Invalid conversation.');
       conversationId = body.conversationId;
@@ -126,6 +130,7 @@ serve(async (req) => {
   const memoryMode: MemoryMode = settings.memory_mode ?? 'ask';
   const actionsEnabled: boolean = settings.assistant_actions ?? true;
   const documentsEnabled: boolean = settings.use_documents ?? true;
+  const webSearchEnabled = webSearchAvailable();
 
   const memories = mergeMemories((matchedMemRes.data ?? []) as MemoryItem[], (recentMemRes.data ?? []) as MemoryItem[]);
   // History was read while the new message was being saved, so it may or may not include it.
@@ -144,9 +149,11 @@ serve(async (req) => {
     memoryMode,
     actionsEnabled,
     documentsEnabled,
+    webSearchEnabled,
+    persona,
   });
 
-  const tools = buildTools({ memoryMode, actionsEnabled, documentsEnabled });
+  const tools = buildTools({ memoryMode, actionsEnabled, documentsEnabled, webSearchEnabled });
   const conversation: AiMessage[] = [{ role: 'system', content: system }, ...history];
   const events: ChatEvent[] = [];
   const ctx = { supabase, userId: user.id, conversationId: convId, timeZone, memoryMode, now };

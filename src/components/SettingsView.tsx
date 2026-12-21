@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { deleteAllMyData, deleteMyAccount, exportMyData, setDisplayName, updateSettings } from '../lib/api';
 import { currentSubscription, disablePush, enablePush, pushConfigured, pushSupported } from '../lib/push';
+import { isNaturalVoice } from '../lib/language';
+import { loadPersona, PERSONA_STYLES, savePersona, type Persona } from '../lib/persona';
 import { availableVoices, canListen, canSpeak, speak, unlockSpeech } from '../lib/speech';
+import { DEFAULT_VOICE_SETTINGS } from '../lib/voiceSettings';
 import { supabase } from '../lib/supabase';
 import type { UserSettings, VoiceSettings } from '../lib/types';
 import { Button, Card, ErrorNote, InfoNote, inputClass, Page, Toggle } from './ui';
@@ -26,6 +29,13 @@ export function SettingsView({ userId, email, displayName, onDisplayNameSaved, v
   const [busy, setBusy] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [pushOn, setPushOn] = useState(false);
+  const [persona, setPersona] = useState<Persona>(loadPersona);
+  const [note, setNote] = useState(persona.note);
+
+  function changePersona(next: Persona) {
+    setPersona(next);
+    savePersona(next);
+  }
 
   useEffect(() => {
     void availableVoices().then(setVoices);
@@ -90,6 +100,47 @@ export function SettingsView({ userId, email, displayName, onDisplayNameSaved, v
         <p className="mt-1 text-xs text-lavender-200/40">J reminders aur "kal subah" jaisi baatein isi time zone ke hisaab se samajhti hai.</p>
       </Card>
 
+      <Card title="J ka nature (this device)">
+        <p className="mb-3 text-sm text-lavender-200/60">J aapse kis andaaz mein baat kare? Agle message se lagu hoga.</p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {PERSONA_STYLES.map((s) => (
+            <button
+              key={s.id}
+              onClick={() => changePersona({ ...persona, style: s.id })}
+              className={`rounded-2xl border p-3 text-left transition ${
+                persona.style === s.id ? 'border-lavender-400 bg-lavender-400/15' : 'border-white/10 hover:border-lavender-400/50'
+              }`}
+            >
+              <span className="block text-sm font-semibold">{s.label}</span>
+              <span className="mt-0.5 block text-xs text-lavender-200/60">{s.hint}</span>
+            </button>
+          ))}
+        </div>
+        <label className="mt-4 block">
+          <span className="text-sm">J ke liye kuch aur baatein (optional)</span>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value.slice(0, 300))}
+            rows={3}
+            placeholder='Jaise: "Mujhe Betu bulana", "Har baat mein thoda hasaana", "Raat ko jaldi sone ko bolna"'
+            className={`${inputClass} mt-1.5 resize-none`}
+          />
+        </label>
+        <div className="mt-2 flex items-center gap-3">
+          <Button
+            variant="primary"
+            disabled={note === persona.note}
+            onClick={() => {
+              changePersona({ ...persona, note: note.trim() });
+              setStatus('J ka nature save ho gaya. Agle message se lagu hoga.');
+            }}
+          >
+            Save
+          </Button>
+          <span className="text-xs text-lavender-200/40">{note.length}/300</span>
+        </div>
+      </Card>
+
       <Card title="Voice (this device)">
         {!canSpeak() && !canListen() ? (
           <p className="text-sm text-lavender-200/60">Is browser mein voice support nahi hai. Chrome, Edge ya iPhone Safari try karo.</p>
@@ -119,9 +170,10 @@ export function SettingsView({ userId, email, displayName, onDisplayNameSaved, v
                   onChange={(e) => onVoiceChange({ ...voice, voiceName: e.target.value || null })}
                   className="mt-1.5 w-full rounded-xl border border-white/10 bg-navy-950/60 px-3 py-2.5 text-sm outline-none"
                 >
-                  <option value="">Automatic (soft Indian female voice, jahan available ho)</option>
+                  <option value="">Automatic (sabse achhi ladki ki awaaz jo is device par ho)</option>
                   {voices.map((v) => (
                     <option key={v.name} value={v.name}>
+                      {isNaturalVoice(v) ? '⭐ ' : ''}
                       {v.name} ({v.lang})
                     </option>
                   ))}
@@ -129,17 +181,59 @@ export function SettingsView({ userId, email, displayName, onDisplayNameSaved, v
               </label>
             )}
             {canSpeak() && (
-              <Button
-                onClick={() => {
-                  unlockSpeech();
-                  void speak('Namaste! Main J hoon. Aaj main aapki kya madad kar sakti hoon?', { voiceName: voice.voiceName });
-                }}
-              >
-                ▶ Test voice
-              </Button>
+              <>
+                <label className="block">
+                  <span className="flex justify-between text-sm">
+                    <span>Bolne ki speed</span>
+                    <span className="text-lavender-200/60">{voice.rate < 0.9 ? 'Dheere' : voice.rate > 1.1 ? 'Tez' : 'Normal'}</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={0.7}
+                    max={1.3}
+                    step={0.05}
+                    value={voice.rate}
+                    onChange={(e) => onVoiceChange({ ...voice, rate: Number(e.target.value) })}
+                    className="mt-1.5 w-full accent-lavender-400"
+                  />
+                </label>
+                <label className="block">
+                  <span className="flex justify-between text-sm">
+                    <span>Awaaz ki pitch</span>
+                    <span className="text-lavender-200/60">{voice.pitch < 1 ? 'Bhaari' : voice.pitch > 1.2 ? 'Patli' : 'Normal'}</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={0.8}
+                    max={1.4}
+                    step={0.05}
+                    value={voice.pitch}
+                    onChange={(e) => onVoiceChange({ ...voice, pitch: Number(e.target.value) })}
+                    className="mt-1.5 w-full accent-lavender-400"
+                  />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      unlockSpeech();
+                      void speak('Hii! Main J hoon. Batao, aaj tumhara din kaisa raha? Main sun rahi hoon.', {
+                        voiceName: voice.voiceName,
+                        rate: voice.rate,
+                        pitch: voice.pitch,
+                      });
+                    }}
+                  >
+                    ▶ Awaaz test karo
+                  </Button>
+                  <Button variant="ghost" onClick={() => onVoiceChange({ ...voice, voiceName: null, rate: DEFAULT_VOICE_SETTINGS.rate, pitch: DEFAULT_VOICE_SETTINGS.pitch })}>
+                    Reset
+                  </Button>
+                </div>
+              </>
             )}
             <p className="text-xs text-lavender-200/40">
-              Awaaz aapke device mein installed voices se aati hai, isliye har phone/laptop par alag ho sakti hai. iPhone par Settings → Accessibility → Spoken Content → Voices se Hindi/Indian English voices download kar sakte ho.
+              ⭐ wali awaazein asli insaan jaisi (Natural) hain. Laptop par <b>Microsoft Edge</b> browser mein sabse achhi free awaazein milti hain (jaise "Swara Online (Natural)"). Android par: Settings → Text-to-speech → Google → Hindi voice download karo. iPhone par: Settings → Accessibility → Spoken Content → Voices.
             </p>
           </div>
         )}
@@ -174,7 +268,7 @@ export function SettingsView({ userId, email, displayName, onDisplayNameSaved, v
 
       <Card title="Your data">
         <p className="mb-3 text-sm text-lavender-200/60">
-          Aapki chats, memories aur files sirf aapke account se dekhi ja sakti hain. Free AI plan par Google aapke messages apna AI behtar banane ke liye use kar sakta hai, isliye bahut private baatein share mat karo.
+          Aapki chats, memories aur files sirf aapke account se dekhi ja sakti hain. Jawab dene ke liye aapke messages free AI service (abhi Groq) ko bheje jaate hain, isliye bahut private baatein (passwords, bank details) share mat karo.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button disabled={busy} onClick={() => void task(exportMyData, 'Aapka data download ho gaya.')}>

@@ -38,11 +38,25 @@ const text = (description: string) => ({ type: 'string', description });
 const choice = (values: readonly string[], description: string) => ({ type: 'string', enum: [...values], description });
 const id = (what: string) => text(`The ${what} id (UUID) from an earlier tool result or the memory list.`);
 
-export function buildTools(opts: { memoryMode: MemoryMode; actionsEnabled: boolean; documentsEnabled: boolean }): ToolDef[] {
+export function buildTools(opts: { memoryMode: MemoryMode; actionsEnabled: boolean; documentsEnabled: boolean; webSearchEnabled?: boolean }): ToolDef[] {
   const tools: ToolDef[] = [
     tool('search_conversations', 'Search all of the user\'s earlier conversations for words or topics.', { query: text('Words to search for') }, ['query']),
     tool('search_memories', 'Search the user\'s saved memories.', { query: text('Words to search for') }, ['query']),
   ];
+
+  if (opts.webSearchEnabled) {
+    tools.push(
+      tool(
+        'web_search',
+        'Search the internet for current information: news, events, people in the news, prices, weather, scores, facts that may have changed.',
+        {
+          query: text('A short, clear search query, preferably in English (e.g. "Narendra Modi today schedule")'),
+          news: { type: 'boolean', description: 'True for recent news / what is happening now' },
+        },
+        ['query'],
+      ),
+    );
+  }
 
   if (opts.memoryMode !== 'off') {
     tools.push(
@@ -177,7 +191,57 @@ function date(args: Args, key: string): Date | undefined {
   }
 }
 
-const SECRET_PATTERN = /\b(password|passcode|otp|cvv|pin\s*(code|number)?)\b|\d{12,}/i;
+/** True when a free Tavily key is set (Supabase secret TAVILY_API_KEY). */
+export function webSearchAvailable(): boolean {
+  return Boolean(Deno.env.get('TAVILY_API_KEY'));
+}
+
+/** Web search through Tavily (free tier). Results are kept short to save AI tokens. */
+async function webSearch(query: string, news: boolean): Promise<unknown> {
+  const key = Deno.env.get('TAVILY_API_KEY');
+  if (!key) return { error: 'Web search is not set up.' };
+  let res: Response;
+  try {
+    res = await fetch('https://api.tavily.com/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        api_key: key,
+        query,
+        topic: news ? 'news' : 'general',
+        search_depth: 'basic',
+        max_results: 5,
+        include_answer: true,
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    return { error: 'Web search did not respond. Tell the user it could not be checked right now.' };
+  }
+  if (!res.ok) {
+    console.error('Web search failed', res.status, (await res.text().catch(() => '')).slice(0, 300));
+    return { error: `Web search failed (${res.status}). Tell the user it could not be checked right now.` };
+  }
+  const data = (await res.json()) as {
+    answer?: string;
+    results?: { title?: string; url?: string; content?: string; published_date?: string }[];
+  };
+  const cut = (s: string | undefined, n: number) => (s && s.length > n ? `${s.slice(0, n)}...` : s ?? '');
+  const results = (data.results ?? []).slice(0, 5).map((r) => {
+    let site = '';
+    try {
+      site = new URL(r.url ?? '').hostname.replace(/^www\./, '');
+    } catch {
+      // keep empty
+    }
+    return { title: cut(r.title, 120), site, date: r.published_date ?? null, snippet: cut(r.content, 350) };
+  });
+  return results.length || data.answer
+    ? { summary: cut(data.answer, 500) || null, results }
+    : { results: [], note: 'Nothing found on the web for this.' };
+}
+
+const SECRET_PATTERN =/\b(password|passcode|otp|cvv|pin\s*(code|number)?)\b|\d{12,}/i;
 
 // ---------------------------------------------------------------------------
 // Execution
@@ -243,6 +307,11 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<ToolOu
           })),
         },
       };
+    }
+
+    case 'web_search': {
+      const query = str(a, 'query', { required: true, max: 300 })!;
+      return { result: await webSearch(query, a.news === true) };
     }
 
     case 'search_knowledge': {

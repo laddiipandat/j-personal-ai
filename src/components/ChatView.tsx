@@ -139,7 +139,7 @@ export function ChatView({
       return;
     }
     setSpeakingId(id);
-    void speak(text, { voiceName: voice.voiceName, onEnd: () => setSpeakingId((cur) => (cur === id ? null : cur)) });
+    void speak(text, { voiceName: voice.voiceName, rate: voice.rate, pitch: voice.pitch, onEnd: () => setSpeakingId((cur) => (cur === id ? null : cur)) });
   }
 
   function toggleMic() {

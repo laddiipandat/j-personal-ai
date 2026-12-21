@@ -74,6 +74,9 @@ describe('buildSystemPrompt', () => {
     expect(prompt).toContain('UTC+05:30');
     expect(prompt).toContain('2026-12-13T09:00:00+05:30');
     expect(prompt).toContain('Never invent memories');
+    expect(prompt).toContain('J is female');
+    expect(prompt).toContain('warm, caring');
+    expect(prompt).not.toContain('web_search');
   });
 
   it('says plainly when there are no memories or summaries', () => {

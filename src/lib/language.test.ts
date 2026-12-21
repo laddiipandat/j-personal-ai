@@ -25,6 +25,15 @@ describe('pickVoice', () => {
     expect(pickVoice(voices, 'hi-IN')?.name).toBe('Google हिन्दी');
   });
 
+  it('prefers a natural (neural) female voice over a plain one', () => {
+    const edge = [
+      { name: 'Microsoft Kalpana - Hindi (India)', lang: 'hi-IN' },
+      { name: 'Microsoft Madhur Online (Natural) - Hindi (India)', lang: 'hi-IN' },
+      { name: 'Microsoft Swara Online (Natural) - Hindi (India)', lang: 'hi-IN' },
+    ];
+    expect(pickVoice(edge, 'hi-IN')?.name).toBe('Microsoft Swara Online (Natural) - Hindi (India)');
+  });
+
   it('falls back to any voice of the same base language', () => {
     expect(pickVoice([{ name: 'Samantha', lang: 'en_US' }], 'en-IN')?.name).toBe('Samantha');
   });

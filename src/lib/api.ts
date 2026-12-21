@@ -1,3 +1,4 @@
+import { loadPersona } from './persona';
 import { supabase } from './supabase';
 import type {
   ActionLog,
@@ -88,7 +89,9 @@ export class ChatError extends Error {
 
 export async function sendMessage(conversationId: string | null, message: string): Promise<ChatResponse> {
   const started = performance.now();
-  const { data, error } = await supabase.functions.invoke<Omit<ChatResponse, 'clientMs'>>('chat', { body: { conversationId, message } });
+  const { data, error } = await supabase.functions.invoke<Omit<ChatResponse, 'clientMs'>>('chat', {
+    body: { conversationId, message, persona: loadPersona() },
+  });
   const clientMs = Math.round(performance.now() - started);
   if (error) {
     const { message: text, body } = await functionError(error);

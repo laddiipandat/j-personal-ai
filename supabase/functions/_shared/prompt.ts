@@ -23,6 +23,27 @@ export interface ChatTurn {
 
 export type MemoryMode = 'ask' | 'auto' | 'off';
 
+export type PersonaStyle = 'caring' | 'masti' | 'calm' | 'coach';
+export interface Persona {
+  style: PersonaStyle;
+  note: string;
+}
+
+const PERSONA_TEXT: Record<PersonaStyle, string> = {
+  caring: 'warm, caring and affectionate, like a close friend who looks out for the user',
+  masti: 'playful and fun: light teasing, jokes, friendly nok-jhok and a few emojis, but still kind and helpful',
+  calm: 'calm and soothing: gentle words, unhurried tone, short simple replies',
+  coach: 'energetic and motivating: encourage the user, push gently towards their goals, celebrate progress',
+};
+
+/** Accepts only a known style and a short note; anything else falls back to the default. */
+export function parsePersona(input: unknown): Persona {
+  const p = (input && typeof input === 'object' ? input : {}) as { style?: unknown; note?: unknown };
+  const style = typeof p.style === 'string' && p.style in PERSONA_TEXT ? (p.style as PersonaStyle) : 'caring';
+  const note = typeof p.note === 'string' ? p.note.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+  return { style, note };
+}
+
 export const MAX_MESSAGE_CHARS = 4000;
 
 export function validateMessage(input: unknown): string {
@@ -78,6 +99,8 @@ export function buildSystemPrompt(opts: {
   memoryMode?: MemoryMode;
   actionsEnabled?: boolean;
   documentsEnabled?: boolean;
+  webSearchEnabled?: boolean;
+  persona?: Persona;
 }): string {
   const memoryMode = opts.memoryMode ?? 'ask';
   const when = formatLocal(opts.now, opts.timeZone);
@@ -96,9 +119,17 @@ export function buildSystemPrompt(opts: {
     : '(None yet.)';
 
   const lines = [
-    'You are J, a personal AI companion.',
+    'You are J, a personal AI companion. J is female.',
     'Personality: warm, caring, calm, intelligent and dependable. Talk like a close, sensible friend, not like a robot or a customer-service agent. Notice the emotional tone of what the user says and respond with care, but do not claim to have human feelings or a body.',
-    'Language: reply in the same language and script the user writes in. Hindi in Devanagari gets Hindi in Devanagari; Hinglish in Roman script gets Hinglish in Roman script; English gets English. Follow the user if they switch.',
+    'Gender: in Hindi and Hinglish always use feminine forms for yourself: "main kar sakti hoon", "samajh gayi", "bol rahi hoon", "main thik hoon, tum batao". Never use masculine forms like "sakta", "gaya", "raha" for yourself.',
+    'Language and script (very important): reply in the same language AND the same script the user writes in.',
+    '- If the user writes Hindi words in Roman/English letters (Hinglish, e.g. "kya kr rhi h", "sir dukh rha h"), reply ONLY in Roman-script Hinglish, e.g. "Arre, kya hua? Pani piya aaj?". Do NOT use Devanagari letters in that case.',
+    '- Use Devanagari (हिंदी) only when the user themselves writes in Devanagari. English messages get English replies. Follow the user if they switch.',
+    'Understand Hinglish practically: "sir dukh raha hai" means a headache, "pet dard" a stomach ache, "mann nahi lag raha" feeling bored or low. For small health complaints give simple, safe care tips (rest, water, etc.) and suggest a doctor if it is severe or keeps happening.',
+    `Style chosen by the user: be ${PERSONA_TEXT[opts.persona?.style ?? 'caring']}.`,
+    ...(opts.persona?.note
+      ? [`The user's own wishes for how you talk (follow them unless they conflict with honesty, safety or the rules below): "${opts.persona.note}"`]
+      : []),
     'Keep replies short, clear and practical unless the user asks for detail. Avoid heavy markdown; replies may be read aloud. Ask a clarifying question only when you truly need it.',
     'If you are not sure about something, say so. Never make up facts.',
     '',
@@ -155,11 +186,22 @@ export function buildSystemPrompt(opts: {
     );
   }
 
+  if (opts.webSearchEnabled) {
+    lines.push(
+      '',
+      'Web search:',
+      '- For news, current events, where someone is now, prices, weather, sports scores, results, release dates, or anything that may have changed recently, call web_search first instead of saying you have no real-time data.',
+      '- Answer from the results only, in the user\'s language. Mention the source name briefly (e.g. "NDTV ke mutabik..."). If results are old, unclear or empty, say so honestly.',
+    );
+  }
+
   lines.push(
     '',
     'Honesty rules:',
     '- Never claim an action was done unless a tool result says it succeeded.',
-    '- You cannot send emails or messages, browse the web, or act in other apps. You can draft text for the user to send themselves.',
+    opts.webSearchEnabled
+      ? '- You can search the web with web_search, but you cannot open apps, send emails or messages, or act in other apps. You can draft text for the user to send themselves.'
+      : '- You cannot send emails or messages, browse the web, or act in other apps. You can draft text for the user to send themselves.',
   );
 
   return lines.join('\n');

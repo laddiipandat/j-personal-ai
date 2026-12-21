@@ -92,6 +92,8 @@ export function VoiceView({ voice, onVoiceChange, onConversationSaved, onApprova
       setPhase('speaking');
       await speak(res.reply, {
         voiceName: voice.voiceName,
+        rate: voice.rate,
+        pitch: voice.pitch,
         onEnd: () => {
           if (activeRef.current && handsFreeRef.current) listen();
           else setPhase((p) => (p === 'speaking' ? 'idle' : p));

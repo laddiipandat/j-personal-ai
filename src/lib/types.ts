@@ -159,4 +159,8 @@ export interface VoiceSettings {
   listenLang: ListenLang;
   /** Name of a specific system voice; null lets J pick a soft Indian female voice automatically. */
   voiceName: string | null;
+  /** Speaking speed, 0.7 (slow) to 1.3 (fast). */
+  rate: number;
+  /** Voice pitch, 0.8 (deeper) to 1.4 (higher). */
+  pitch: number;
 }

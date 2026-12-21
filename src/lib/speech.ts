@@ -2,7 +2,7 @@
 // Speech recognition support varies: Chrome/Edge on laptop and Safari on iPhone work best.
 // The microphone is only used while the user has started listening; nothing runs in the background.
 
-import { cleanForSpeech, detectSpeechLang, pickVoice } from './language';
+import { cleanForSpeech, detectSpeechLang, isNaturalVoice, pickVoice } from './language';
 import type { ListenLang } from './types';
 
 interface RecognitionAlternative {
@@ -132,7 +132,10 @@ export async function availableVoices(): Promise<SpeechSynthesisVoice[]> {
     if (lang.startsWith('en')) return 3;
     return 9;
   };
-  return voices.filter((v) => score(v) < 9).sort((a, b) => score(a) - score(b) || a.name.localeCompare(b.name));
+  const natural = (v: SpeechSynthesisVoice) => (isNaturalVoice(v) ? 0 : 1);
+  return voices
+    .filter((v) => score(v) < 9)
+    .sort((a, b) => natural(a) - natural(b) || score(a) - score(b) || a.name.localeCompare(b.name));
 }
 
 /** iPhone only allows speech after a tap; call this inside a tap handler before speaking later. */
@@ -175,7 +178,7 @@ let speechRun = 0;
 
 export async function speak(
   text: string,
-  options?: { voiceName?: string | null; onStart?: () => void; onEnd?: () => void },
+  options?: { voiceName?: string | null; rate?: number; pitch?: number; onStart?: () => void; onEnd?: () => void },
 ): Promise<void> {
   const run = ++speechRun;
   let finished = false;
@@ -209,8 +212,8 @@ export async function speak(
     const u = new SpeechSynthesisUtterance(chunk);
     u.lang = voice?.lang ?? lang;
     if (voice) u.voice = voice;
-    u.rate = 0.95;
-    u.pitch = 1.1;
+    u.rate = options?.rate ?? 0.95;
+    u.pitch = options?.pitch ?? 1.1;
     if (i === 0) {
       u.onstart = () => {
         started = true;
