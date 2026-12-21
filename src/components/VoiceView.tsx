@@ -60,7 +60,11 @@ export function VoiceView({ voice, onVoiceChange, onConversationSaved, onApprova
       },
       onEnd: () => {
         stopRef.current = null;
-        if (!gotText) setPhase((p) => (p === 'listening' ? 'idle' : p));
+        if (gotText) return;
+        // Heard nothing: say so instead of silently going back to idle.
+        if (activeRef.current) setError('Kuch sunai nahi diya. Mic wale gole par tap karke dobara bolo.');
+        setPhase((p) => (p === 'listening' ? 'idle' : p));
+        activeRef.current = false;
       },
       onError: (msg) => {
         setError(msg);
@@ -152,12 +156,12 @@ export function VoiceView({ voice, onVoiceChange, onConversationSaved, onApprova
 
   const orbClass =
     phase === 'listening'
-      ? 'animate-pulse-ring bg-lavender-400 text-navy-950'
+      ? 'j-grad animate-pulse-ring'
       : phase === 'speaking'
-        ? 'bg-gradient-to-br from-lavender-300 to-lavender-500 text-navy-950 scale-105'
+        ? 'j-grad glow scale-105'
         : phase === 'thinking'
-          ? 'bg-navy-700 text-lavender-300 animate-pulse'
-          : 'bg-navy-800 text-lavender-300 hover:bg-navy-700';
+          ? 'glass border border-white/10 text-lavender-300 animate-pulse'
+          : 'glass glow border border-white/10 text-lavender-300 hover:scale-105';
 
   return (
     <div className="flex h-full flex-col overflow-y-auto">
@@ -178,10 +182,10 @@ export function VoiceView({ voice, onVoiceChange, onConversationSaved, onApprova
 
         {heard && (
           <div className="mt-8 w-full space-y-3 text-left">
-            <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-lavender-400 px-4 py-2.5 text-[15px] text-navy-950">{heard}</p>
+            <p className="j-grad glow ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-lg px-4 py-2.5 text-[15px]">{heard}</p>
             {reply && (
               <div className="max-w-[85%]">
-                <p className="whitespace-pre-wrap rounded-2xl rounded-tl-md bg-navy-800 px-4 py-2.5 text-[15px]">{reply}</p>
+                <p className="glass soft-shadow whitespace-pre-wrap rounded-3xl rounded-tl-lg border border-white/10 px-4 py-2.5 text-[15px]">{reply}</p>
                 <EventCards events={events} />
               </div>
             )}
@@ -189,7 +193,7 @@ export function VoiceView({ voice, onVoiceChange, onConversationSaved, onApprova
         )}
 
         <div className="mt-auto w-full space-y-3 pt-10">
-          <div className="rounded-2xl border border-white/5 bg-navy-900 p-4 text-left">
+          <div className="glass soft-shadow rounded-3xl border border-white/10 p-4 text-left">
             <Toggle checked={handsFree} onChange={setHandsFree} label="Hands-free" hint="J ke bolne ke baad mic apne aap phir se sunega." />
             <label className="mt-2 flex items-center justify-between gap-4 py-1">
               <span className="text-sm">Main kis bhasha mein bolunga</span>

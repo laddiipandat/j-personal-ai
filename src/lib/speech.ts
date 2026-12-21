@@ -9,7 +9,7 @@ interface RecognitionAlternative {
   transcript: string;
 }
 interface RecognitionResultEvent {
-  results: ArrayLike<ArrayLike<RecognitionAlternative>>;
+  results: ArrayLike<ArrayLike<RecognitionAlternative> & { isFinal?: boolean }>;
 }
 interface Recognizer {
   lang: string;
@@ -53,12 +53,27 @@ export function listenOnce(
   }
   const recognizer = new Ctor();
   recognizer.lang = lang;
-  recognizer.interimResults = false;
+  // Interim results too: some Android phones stop listening without ever marking the
+  // text "final", so we keep the latest words and use them when listening ends.
+  recognizer.interimResults = true;
   recognizer.continuous = false;
+  let latest = '';
+  let delivered = false;
+  const deliver = () => {
+    const text = latest.trim();
+    if (delivered || !text) return;
+    delivered = true;
+    handlers.onText(text);
+  };
   recognizer.onresult = (event) => {
     let text = '';
-    for (let i = 0; i < event.results.length; i++) text += event.results[i][0].transcript;
-    if (text.trim()) handlers.onText(text.trim());
+    let allFinal = true;
+    for (let i = 0; i < event.results.length; i++) {
+      text += event.results[i][0].transcript;
+      if (!event.results[i].isFinal) allFinal = false;
+    }
+    latest = text;
+    if (allFinal) deliver();
   };
   recognizer.onerror = (event) => {
     if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
@@ -69,14 +84,20 @@ export function listenOnce(
       handlers.onError('Awaaz samajh nahi aayi. Dobara try karo.');
     }
   };
-  recognizer.onend = handlers.onEnd;
+  recognizer.onend = () => {
+    deliver();
+    handlers.onEnd();
+  };
   try {
     recognizer.start();
   } catch {
     handlers.onError('Mic shuru nahi ho paya. Dobara try karo.');
     handlers.onEnd();
   }
-  return () => recognizer.abort();
+  return () => {
+    delivered = true; // stopped by the user: don't send half-heard words
+    recognizer.abort();
+  };
 }
 
 let voicesReady: Promise<SpeechSynthesisVoice[]> | null = null;
@@ -122,39 +143,104 @@ export function unlockSpeech(): void {
   window.speechSynthesis.speak(u);
 }
 
+/** Splits text into short sentence-sized pieces: Chrome stops long speech after ~15 s. */
+export function speechChunks(text: string, max = 180): string[] {
+  const sentences = text.match(/[^.!?।\n]+[.!?।]*\s*/g) ?? [text];
+  const chunks: string[] = [];
+  let cur = '';
+  for (const s of sentences) {
+    if (cur && (cur + s).length > max) {
+      chunks.push(cur.trim());
+      cur = '';
+    }
+    if (s.length > max) {
+      // A very long sentence: break it at word boundaries.
+      for (const w of s.split(/\s+/)) {
+        if (cur && (cur + ' ' + w).length > max) {
+          chunks.push(cur.trim());
+          cur = '';
+        }
+        cur += (cur ? ' ' : '') + w;
+      }
+    } else {
+      cur += s;
+    }
+  }
+  if (cur.trim()) chunks.push(cur.trim());
+  return chunks.filter(Boolean);
+}
+
+/** Bumped on every new speak/stop, so callbacks from an older, cancelled speech are ignored. */
+let speechRun = 0;
+
 export async function speak(
   text: string,
   options?: { voiceName?: string | null; onStart?: () => void; onEnd?: () => void },
 ): Promise<void> {
-  if (!canSpeak()) {
+  const run = ++speechRun;
+  let finished = false;
+  let watchdog: ReturnType<typeof setInterval> | undefined;
+  const finish = () => {
+    if (finished || run !== speechRun) return;
+    finished = true;
+    if (watchdog) clearInterval(watchdog);
     options?.onEnd?.();
+  };
+  if (!canSpeak()) {
+    finish();
     return;
   }
   const synth = window.speechSynthesis;
   synth.cancel();
   const clean = cleanForSpeech(text);
   if (!clean) {
-    options?.onEnd?.();
+    finish();
     return;
   }
   const lang = detectSpeechLang(clean);
-  const utterance = new SpeechSynthesisUtterance(clean);
-  utterance.lang = lang;
   const voices = await loadVoices();
+  if (run !== speechRun) return; // stopped or replaced while voices loaded
   const chosen = options?.voiceName ? voices.find((v) => v.name === options.voiceName) : undefined;
   const voice = chosen ?? pickVoice(voices, lang);
-  if (voice) {
-    utterance.voice = voice;
-    utterance.lang = voice.lang;
-  }
-  utterance.rate = 0.95;
-  utterance.pitch = 1.1;
-  utterance.onstart = () => options?.onStart?.();
-  utterance.onend = () => options?.onEnd?.();
-  utterance.onerror = () => options?.onEnd?.();
-  synth.speak(utterance);
+
+  const chunks = speechChunks(clean);
+  let started = false;
+  chunks.forEach((chunk, i) => {
+    const u = new SpeechSynthesisUtterance(chunk);
+    u.lang = voice?.lang ?? lang;
+    if (voice) u.voice = voice;
+    u.rate = 0.95;
+    u.pitch = 1.1;
+    if (i === 0) {
+      u.onstart = () => {
+        started = true;
+        options?.onStart?.();
+      };
+    }
+    if (i === chunks.length - 1) u.onend = finish;
+    u.onerror = finish;
+    synth.speak(u);
+  });
+
+  // Safety net: some phones never fire "end" (or never start speaking at all).
+  // Then J would stay stuck on "Bol rahi hoon"; move on instead.
+  const begin = Date.now();
+  watchdog = setInterval(() => {
+    if (run !== speechRun) {
+      clearInterval(watchdog);
+      return;
+    }
+    if (synth.speaking) started = true; // some phones never fire "start"
+    const busy = synth.speaking || synth.pending;
+    if (!busy && Date.now() - begin > 1000) finish();
+    else if (!started && Date.now() - begin > 6000) {
+      synth.cancel();
+      finish();
+    }
+  }, 500);
 }
 
 export function stopSpeaking(): void {
+  speechRun++; // the cancelled speech must not trigger its "finished" callback
   if (canSpeak()) window.speechSynthesis.cancel();
 }
