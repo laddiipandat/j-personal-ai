@@ -23,4 +23,4 @@ jobs:
         with:
           version: latest
       - name: Deploy all functions
-        run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api || supabase functions deploy --project-ref "$PROJECT_REF"
+        run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api --yes || supabase functions deploy --project-ref "$PROJECT_REF" --yes
