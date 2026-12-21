@@ -25,6 +25,7 @@ import {
 } from '../_shared/prompt.ts';
 import { getUserClient, HttpError, json, serve } from '../_server/http.ts';
 import { buildTools, runTool, webSearchAvailable } from './tools.ts';
+import { gmailLinked } from '../_server/gmail.ts';
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined;
 
@@ -131,6 +132,7 @@ serve(async (req) => {
   const actionsEnabled: boolean = settings.assistant_actions ?? true;
   const documentsEnabled: boolean = settings.use_documents ?? true;
   const webSearchEnabled = webSearchAvailable();
+  const gmailEnabled = await gmailLinked(user.id).catch(() => false);
 
   const memories = mergeMemories((matchedMemRes.data ?? []) as MemoryItem[], (recentMemRes.data ?? []) as MemoryItem[]);
   // History was read while the new message was being saved, so it may or may not include it.
@@ -150,10 +152,11 @@ serve(async (req) => {
     actionsEnabled,
     documentsEnabled,
     webSearchEnabled,
+    gmailEnabled,
     persona,
   });
 
-  const tools = buildTools({ memoryMode, actionsEnabled, documentsEnabled, webSearchEnabled });
+  const tools = buildTools({ memoryMode, actionsEnabled, documentsEnabled, webSearchEnabled, gmailEnabled });
   const conversation: AiMessage[] = [{ role: 'system', content: system }, ...history];
   const events: ChatEvent[] = [];
   const ctx = { supabase, userId: user.id, conversationId: convId, timeZone, memoryMode, now };

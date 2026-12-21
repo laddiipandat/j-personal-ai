@@ -39,6 +39,18 @@ export async function invokeFunction<T>(name: string, body: Record<string, unkno
   return data;
 }
 
+// Gmail (read + drafts only; J never sends mail)
+export interface GmailStatus {
+  configured: boolean;
+  connected: boolean;
+  email?: string | null;
+}
+
+export const gmailStatus = () => invokeFunction<GmailStatus>('gmail', { action: 'status' });
+export const gmailConnectUrl = () => invokeFunction<{ url: string }>('gmail', { action: 'connect' });
+export const gmailFinish = (blob: string) => invokeFunction<{ connected: boolean; email?: string }>('gmail', { action: 'finish', blob });
+export const gmailDisconnect = () => invokeFunction<{ connected: boolean }>('gmail', { action: 'disconnect' });
+
 // ---------------------------------------------------------------------------
 // Chat
 // ---------------------------------------------------------------------------

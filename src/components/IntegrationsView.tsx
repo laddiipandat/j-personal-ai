@@ -3,6 +3,7 @@ import { listActionLogs, listActionRequests, updateSettings } from '../lib/api';
 import { formatDateTime } from '../lib/format';
 import type { ActionLog, ActionRequest, MemoryMode, UserSettings } from '../lib/types';
 import { ApprovalsTray } from './ApprovalsTray';
+import { GmailCard } from './GmailCard';
 import { Card, Empty, ErrorNote, Page, Toggle } from './ui';
 
 const ACTION_LABELS: Record<string, string> = {
@@ -24,6 +25,9 @@ const ACTION_LABELS: Record<string, string> = {
   delete_note: 'Delete note',
   delete_document: 'File deleted',
   delete_all_data: 'All data deleted',
+  email_draft: 'Email draft saved in Gmail',
+  gmail_connected: 'Gmail connected',
+  gmail_disconnected: 'Gmail disconnected',
 };
 
 const STATUS_STYLE: Record<string, string> = {
@@ -36,10 +40,8 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 const FUTURE_INTEGRATIONS = [
-  { name: 'Email (Gmail / Outlook)', note: 'Emails padhna aur approval ke baad bhejna — abhi available nahi. J abhi chat mein email draft likh sakti hai.' },
   { name: 'Google Calendar', note: 'Abhi available nahi. J ka apna calendar app ke andar kaam karta hai.' },
-  { name: 'WhatsApp', note: 'Abhi available nahi. J message draft kar sakti hai jise aap khud copy karke bhej sakte ho.' },
-  { name: 'Web search', note: 'Abhi available nahi. Free AI plan mein J internet par search nahi kar sakti.' },
+  { name: 'WhatsApp / Instagram', note: 'Abhi available nahi. J message draft kar sakti hai jise aap khud copy karke bhej sakte ho.' },
 ];
 
 interface Props {
@@ -111,7 +113,9 @@ export function IntegrationsView({ userId, settings, onSettingsChange, approvals
         </div>
       </Card>
 
-      <Card title="Connected apps">
+      <GmailCard />
+
+      <Card title="Coming later">
         <ul className="space-y-3">
           {FUTURE_INTEGRATIONS.map((i) => (
             <li key={i.name} className="flex items-start gap-3">

@@ -14,6 +14,14 @@ verify_jwt = true
 [functions.account]
 verify_jwt = true
 
+[functions.gmail]
+verify_jwt = true
+
+# Google redirects the browser here after the user allows Gmail access (no J login header).
+# It only accepts a signed, short-lived state and hands back an encrypted bundle.
+[functions.gmail-callback]
+verify_jwt = false
+
 # Called by pg_cron with the CRON_SECRET header instead of a user login.
 [functions.send-reminders]
 verify_jwt = false

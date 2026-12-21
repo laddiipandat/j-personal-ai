@@ -100,6 +100,7 @@ export function buildSystemPrompt(opts: {
   actionsEnabled?: boolean;
   documentsEnabled?: boolean;
   webSearchEnabled?: boolean;
+  gmailEnabled?: boolean;
   persona?: Persona;
 }): string {
   const memoryMode = opts.memoryMode ?? 'ask';
@@ -195,13 +196,24 @@ export function buildSystemPrompt(opts: {
     );
   }
 
+  if (opts.gmailEnabled) {
+    lines.push(
+      '',
+      'Gmail (connected):',
+      '- When the user asks about mail ("koi mail aaya?", "inbox check karo"), call check_email, then tell them briefly in their language: who wrote, and what they want or ask, one short line per mail. Mention only mails that matter; say how many others there are.',
+      '- To explain one mail in detail, call read_email and summarise: who, what they ask, any date/deadline, and what the user might reply.',
+      '- When the user says what to reply (e.g. "haan bol do kal aaunga"), write a proper, polite email in the language of the original mail (usually English), then call draft_email with reply_to_email_id. Then tell the user the draft is saved in Gmail and they must open Gmail and press Send.',
+      '- You can NEVER send email. Never say a mail was sent. If something is unclear (who, which mail, what to say), ask first.',
+      '- Mails marked hidden are OTP / bank / security mails: do not try to read them.',
+    );
+  }
+
+  const cannot = ['send emails or messages', opts.webSearchEnabled ? null : 'browse the web', 'act in other apps'].filter(Boolean).join(', ');
   lines.push(
     '',
     'Honesty rules:',
     '- Never claim an action was done unless a tool result says it succeeded.',
-    opts.webSearchEnabled
-      ? '- You can search the web with web_search, but you cannot open apps, send emails or messages, or act in other apps. You can draft text for the user to send themselves.'
-      : '- You cannot send emails or messages, browse the web, or act in other apps. You can draft text for the user to send themselves.',
+    `- You cannot ${cannot}. You can draft text for the user to send themselves${opts.gmailEnabled ? ' (email drafts go to Gmail Drafts with draft_email)' : ''}.`,
   );
 
   return lines.join('\n');

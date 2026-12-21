@@ -9,7 +9,8 @@ export type ChatEvent =
   | { type: 'task_completed'; id: string; title: string }
   | { type: 'event_created'; id: string; title: string; starts_at: string; when: string }
   | { type: 'note_saved'; id: string; title: string }
-  | { type: 'approval_needed'; id: string; summary: string };
+  | { type: 'approval_needed'; id: string; summary: string }
+  | { type: 'email_draft'; id: string; to: string; subject: string };
 
 /** Tools that never run directly: they create an approval request the user must accept. */
 export const APPROVAL_TOOLS = ['delete_memory', 'cancel_reminder', 'delete_task', 'delete_event', 'delete_note'] as const;

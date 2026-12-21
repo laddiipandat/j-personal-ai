@@ -8,6 +8,7 @@ import type { MemoryMode } from '../_shared/prompt.ts';
 import { expandOccurrences, formatLocal, parseDateTime, type Repeat } from '../_shared/time.ts';
 import { describeTarget } from '../_server/actions.ts';
 import { logAction } from '../_server/http.ts';
+import { accessTokenFor, createDraft, listMail, readMail } from '../_server/gmail.ts';
 
 export interface ToolContext {
   supabase: SupabaseClient;
@@ -16,7 +17,16 @@ export interface ToolContext {
   timeZone: string;
   memoryMode: MemoryMode;
   now: Date;
+  /** Gmail access token, fetched on first use in this request. */
+  gmail?: { token: string; email: string } | null;
 }
+
+async function gmailToken(ctx: ToolContext): Promise<string | null> {
+  if (ctx.gmail === undefined) ctx.gmail = await accessTokenFor(ctx.userId);
+  return ctx.gmail?.token ?? null;
+}
+
+const GMAIL_GONE = { error: 'Gmail is not connected (or access was removed). Tell the user to connect Gmail in Integrations.' };
 
 export interface ToolOutcome {
   result: unknown;
@@ -38,7 +48,13 @@ const text = (description: string) => ({ type: 'string', description });
 const choice = (values: readonly string[], description: string) => ({ type: 'string', enum: [...values], description });
 const id = (what: string) => text(`The ${what} id (UUID) from an earlier tool result or the memory list.`);
 
-export function buildTools(opts: { memoryMode: MemoryMode; actionsEnabled: boolean; documentsEnabled: boolean; webSearchEnabled?: boolean }): ToolDef[] {
+export function buildTools(opts: {
+  memoryMode: MemoryMode;
+  actionsEnabled: boolean;
+  documentsEnabled: boolean;
+  webSearchEnabled?: boolean;
+  gmailEnabled?: boolean;
+}): ToolDef[] {
   const tools: ToolDef[] = [
     tool('search_conversations', 'Search all of the user\'s earlier conversations for words or topics.', { query: text('Words to search for') }, ['query']),
     tool('search_memories', 'Search the user\'s saved memories.', { query: text('Words to search for') }, ['query']),
@@ -54,6 +70,32 @@ export function buildTools(opts: { memoryMode: MemoryMode; actionsEnabled: boole
           news: { type: 'boolean', description: 'True for recent news / what is happening now' },
         },
         ['query'],
+      ),
+    );
+  }
+
+  if (opts.gmailEnabled) {
+    tools.push(
+      tool(
+        'check_email',
+        "List the user's recent Gmail inbox mails (sender, subject, short preview). Promotions and social mails are skipped.",
+        {
+          unread_only: { type: 'boolean', description: 'Only unread mails (default true)' },
+          query: text('Optional Gmail search, e.g. "from:rahul" or "newer_than:1d" or "subject:invoice"'),
+          max: { type: 'integer', description: 'How many mails (default 8, max 15)' },
+        },
+      ),
+      tool('read_email', 'Read the full text of one mail, to summarise it or prepare a reply.', { email_id: text('The email_id from check_email') }, ['email_id']),
+      tool(
+        'draft_email',
+        "Save an email as a DRAFT in the user's Gmail. It is NOT sent: the user reviews it in Gmail and presses Send. For a reply give reply_to_email_id; for a new mail give to and subject.",
+        {
+          body: text("The full email text, written as the user (sign off with the user's name if known)"),
+          reply_to_email_id: text('email_id of the mail being answered (for replies)'),
+          to: text('Recipient email address (for new mails)'),
+          subject: text('Subject (for new mails; replies reuse the original)'),
+        },
+        ['body'],
       ),
     );
   }
@@ -306,6 +348,41 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<ToolOu
             text: r.content.length > 500 ? `${r.content.slice(0, 500)}...` : r.content,
           })),
         },
+      };
+    }
+
+    case 'check_email': {
+      const token = await gmailToken(ctx);
+      if (!token) return { result: GMAIL_GONE };
+      const mails = await listMail(token, {
+        unreadOnly: a.unread_only !== false,
+        query: str(a, 'query', { max: 200 }),
+        max: int(a, 'max', 8, 1, 15),
+      });
+      return { result: mails.length ? { mails } : { mails: [], note: 'No matching mails in the inbox.' } };
+    }
+
+    case 'read_email': {
+      const token = await gmailToken(ctx);
+      if (!token) return { result: GMAIL_GONE };
+      const emailId = str(a, 'email_id', { required: true, max: 100 })!;
+      return { result: await readMail(token, emailId) };
+    }
+
+    case 'draft_email': {
+      const token = await gmailToken(ctx);
+      if (!token) return { result: GMAIL_GONE };
+      const body = str(a, 'body', { required: true, max: 10000 })!;
+      const draft = await createDraft(token, {
+        body,
+        replyToId: str(a, 'reply_to_email_id', { max: 100 }),
+        to: str(a, 'to', { max: 300 }),
+        subject: str(a, 'subject', { max: 200 }),
+      });
+      await logAction(supabase, userId, 'email_draft', 'succeeded', draft.draftId, { to: draft.to });
+      return {
+        result: { draft_saved: true, sent: false, to: draft.to, subject: draft.subject, note: 'Saved in Gmail Drafts. The user must open Gmail and press Send.' },
+        event: { type: 'email_draft', id: draft.draftId, to: draft.to, subject: draft.subject },
       };
     }
 
