@@ -13,13 +13,22 @@ self.addEventListener('push', (event) => {
   }
   const title = payload.title || 'J';
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body: payload.body || '',
-      icon: '/icon.svg',
-      badge: '/icon.svg',
-      tag: payload.tag,
-      data: { url: payload.url || '/' },
-    }),
+    Promise.all([
+      self.registration.showNotification(title, {
+        body: payload.body || '',
+        icon: '/icon.svg',
+        badge: '/icon.svg',
+        tag: payload.tag,
+        renotify: true,
+        requireInteraction: true,
+        vibrate: [200, 100, 200, 100, 300],
+        data: { url: payload.url || '/' },
+      }),
+      // If J is open, tell it so it can read the reminder aloud right away.
+      self.clients
+        .matchAll({ type: 'window', includeUncontrolled: true })
+        .then((clients) => clients.forEach((c) => c.postMessage({ type: 'reminder' }))),
+    ]),
   );
 });
 

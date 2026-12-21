@@ -163,4 +163,6 @@ export interface VoiceSettings {
   rate: number;
   /** Voice pitch, 0.8 (deeper) to 1.4 (higher). */
   pitch: number;
+  /** Read reminders aloud when their time comes (while J is open). */
+  speakReminders: boolean;
 }

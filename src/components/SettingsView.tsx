@@ -147,7 +147,15 @@ export function SettingsView({ userId, email, displayName, onDisplayNameSaved, v
         ) : (
           <div className="space-y-3">
             {canSpeak() && (
-              <Toggle checked={voice.autoSpeak} onChange={(v) => onVoiceChange({ ...voice, autoSpeak: v })} label="Chat mein J ke jawab apne aap bolkar sunaye" />
+              <>
+                <Toggle checked={voice.autoSpeak} onChange={(v) => onVoiceChange({ ...voice, autoSpeak: v })} label="Chat mein J ke jawab apne aap bolkar sunaye" />
+                <Toggle
+                  checked={voice.speakReminders}
+                  onChange={(v) => onVoiceChange({ ...voice, speakReminders: v })}
+                  label="Reminder ka time hone par J bol kar bataye"
+                  hint="Jab J khuli ho. App band ho to sirf notification aur uski awaaz aati hai."
+                />
+              </>
             )}
             {canListen() && (
               <label className="flex items-center justify-between gap-4">

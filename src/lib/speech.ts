@@ -216,6 +216,7 @@ export async function speak(
     u.pitch = options?.pitch ?? 1.1;
     if (i === 0) {
       u.onstart = () => {
+        if (started) return;
         started = true;
         options?.onStart?.();
       };
@@ -233,7 +234,11 @@ export async function speak(
       clearInterval(watchdog);
       return;
     }
-    if (synth.speaking) started = true; // some phones never fire "start"
+    if (synth.speaking && !started) {
+      // some phones never fire "start"
+      started = true;
+      options?.onStart?.();
+    }
     const busy = synth.speaking || synth.pending;
     if (!busy && Date.now() - begin > 1000) finish();
     else if (!started && Date.now() - begin > 6000) {

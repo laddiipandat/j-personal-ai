@@ -54,7 +54,12 @@ serve(async (req) => {
       try {
         await webpush.sendNotification(
           { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-          JSON.stringify({ title: `⏰ ${reminder.title}`, body: reminder.notes ?? 'J ka reminder', url: '/?view=planner', tag: reminder.id }),
+          JSON.stringify({
+            title: `⏰ ${reminder.title}`,
+            body: reminder.notes ?? `J: Yaad dila rahi hoon, ${reminder.title} 💜 (Tap karo, main bol kar bataungi)`,
+            url: '/?view=planner',
+            tag: reminder.id,
+          }),
           { TTL: 3600 },
         );
         delivered = true;
